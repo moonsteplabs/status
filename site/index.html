@@ -28,11 +28,12 @@
 <main id="main" class="in">
 <section class="hero tone-none" id="hero">
 <span class="dot" aria-hidden="true"></span>
-<div class="hero-words" aria-live="polite">
+<div class="hero-words">
 <h1 id="heroTitle">Checking the apps.</h1>
 <p id="heroSub">One moment.</p>
 </div>
 </section>
+<p class="sr" id="say" aria-live="polite"></p>
 
 <section class="now" id="now" hidden aria-labelledby="now-h"></section>
 <section class="planned" id="planned" hidden aria-label="Planned maintenance"></section>
@@ -61,7 +62,7 @@
 <section class="card" aria-labelledby="how-h">
 <h2 id="how-h">How we check</h2>
 <div class="how">
-<div><h3>Every 5 minutes</h3><p>A checker opens each app the way you would: the page loads, sign-in answers, and the apps’ database answers.</p></div>
+<div><h3>About every 5 minutes</h3><p>A checker opens each app the way you would: the page loads, sign-in answers, and the apps’ database answers.</p></div>
 <div><h3>Two misses means down</h3><p>One miss can be a blip, so a second look comes a minute later. Slower than 3 seconds twice in a row means slow.</p></div>
 <div><h3>It lives apart from the apps</h3><p>This page and its checker run outside the apps’ own cloud, so this page still works when they do not.</p></div>
 <div><h3>It never sees your records</h3><p>Checks never sign in and never read a record. No student, family or school information is ever on this page.</p></div>
@@ -70,8 +71,8 @@
 
 <section class="card updates" id="updates" aria-labelledby="up-h">
 <h2 id="up-h">Get updates</h2>
-<p>An email when something breaks, when it is fixed, and before planned maintenance. Nothing else, ever.</p>
-<p class="soon">Email updates start soon. Until then, every update is in the <a href="feed.xml">news feed</a>, for any news reader.</p>
+<p>Email updates are planned: one when something breaks, one when it is fixed, and one before planned maintenance. Nothing else, ever.</p>
+<p class="soon">Until then, every update is in the <a href="feed.xml">news feed</a>, for any news reader.</p>
 </section>
 </main>
 <footer class="foot">

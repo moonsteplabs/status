@@ -35,11 +35,14 @@ const open = new Set(); // rows a person opened stay open when the page refreshe
 const pastOpen = new Set();
 const phone = matchMedia('(max-width: 600px)');
 let last = null;
+let said = null; // the top line last told to screen readers: only a change of state is read out, never the clock
 
 function drawHero(st, now) {
   const h = hero(st, now);
   $('hero').className = 'hero tone-' + h.tone;
   if ($('heroTitle').textContent !== h.title) $('heroTitle').textContent = h.title;
+  if (said !== null && said !== h.title) $('say').textContent = h.title;
+  said = h.title;
   if ($('heroSub').textContent !== h.sub) $('heroSub').textContent = h.sub;
 }
 
@@ -87,7 +90,7 @@ function drawApps(st, now) {
     const row = el('button', { type: 'button', class: 'row', 'data-key': 'app-' + a.key, 'aria-expanded': String(isOpen), 'aria-controls': id },
       el('span', { class: 'tile k-' + a.key }, svg(ICON[a.key] || [])),
       el('span', { class: 'who' }, el('b', { text: a.name }), el('span', { text: a.where })),
-      el('span', { class: 'up', text: upText(a) }),
+      el('span', { class: 'up', text: upText(a, n) }),
       el('span', { class: 'pill ' + a.state }, el('i', { 'aria-hidden': 'true' }), PILL[a.state] || PILL.none),
       svg(['M6 9l6 6 6-6'], 'chev'),
     );
@@ -162,7 +165,7 @@ function draw() {
 async function load() {
   let got = null;
   try {
-    const r = await fetch('data/status.json', { cache: 'no-store' });
+    const r = await fetch('data/status.json?t=' + Date.now(), { cache: 'no-store' }); // a new address: no cache in the way
     if (r.ok) got = await r.json();
   } catch { /* keep what is on screen; the hero says when the checks are late */ }
   // Same round as on screen: only the time in the top line moves, so focus and pointing stay where they are.

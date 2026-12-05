@@ -2,13 +2,14 @@
 // browser would, with no sign-in and no record ever read. An app is down when any of its checks fails twice in a row.
 //
 // The apps share one front door (app.moonsteplabs.com) and one database, so a problem there shows on every app row.
-// The database check reads a document nobody may read: an answer of "not allowed" proves the database is up and
-// answering, without an account and without touching anyone's records.
+// The database check reads a document nobody may read: the database's own "not allowed" (its rules saying no) proves
+// it is up and answering, without an account and without touching anyone's records. Only that exact answer counts:
+// a switched-off service or a billing lock also answers 403, with other words, and is down.
 
 const APP = 'https://app.moonsteplabs.com';
 const DB = {
   url: 'https://firestore.googleapis.com/v1/projects/moonstep-labs-site/databases/(default)/documents/status/ping',
-  expect: [403, 404], contains: '"error"', what: 'the apps’ database answers',
+  expect: [403], contains: 'Missing or insufficient permissions', what: 'the apps’ database answers',
 };
 
 export const SLOW_MS = 3000; // slower than this twice in a row is slow

@@ -28,7 +28,7 @@ export function sample(state = 'ok', now = Date.parse('2026-12-05T16:35:00-05:00
         const day = etDay(t);
         h.days[day][k][s] += m;
       }
-      for (const k of Object.keys(h.days[etDay(t)])) { const c = h.days[etDay(t)][k]; c.ms *= 288; c.n = 288; }
+      for (const k of Object.keys(h.days[etDay(t)])) { const c = h.days[etDay(t)][k]; c.ms *= 288; c.n = 288; c.min = 1440; }
     }
     h.interval = INTERVAL_MIN;
     if (state === 'down' || state === 'slow') {
@@ -37,7 +37,7 @@ export function sample(state = 'ok', now = Date.parse('2026-12-05T16:35:00-05:00
     }
   }
   const at2 = state === 'late' ? now - 47 * 60000 : now - 2 * 60000;
-  const view = { v: 1, at: at2, interval: INTERVAL_MIN, slowMs: 3000, apps: h ? TARGETS.map((t) => appView(t, h, now)) : TARGETS.map((t) => ({ key: t.key, name: t.name, where: t.where, what: t.what, state: 'none', days: [], up: null, avgMs: null, last: null })), incidents: incidentView(incidents, now) };
+  const view = { v: 1, at: at2, interval: INTERVAL_MIN, slowMs: 3000, apps: h ? TARGETS.map((t) => appView(t, h, now)) : TARGETS.map((t) => ({ key: t.key, name: t.name, where: t.where, what: t.what, state: 'none', days: [], up: null, up30: null, avgMs: null, last: null })), incidents: incidentView(incidents, now) };
   return view;
 }
 

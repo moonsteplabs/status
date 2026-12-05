@@ -1,10 +1,20 @@
-# Every 5 minutes: check every app, publish the page, and email the team when something is down.
+# About every 5 minutes: check every app, publish the page, and email the team when something is down.
 # The repository is public so these runs and the page cost nothing; it holds no secrets and no records.
+# Every action is pinned to an exact commit, so nobody can change what runs here by moving a tag.
 name: Check
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      fresh_start:
+        description: 'Start a fresh history. Only for the very first run; it does nothing when a history exists.'
+        type: boolean
+        default: false
+      restore_from_run:
+        description: 'Restore the history from the backup of this run (its number, from the run page address). Leave empty normally.'
+        type: string
+        default: ''
   push:
     branches: [main]
 permissions:
@@ -23,29 +33,49 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Tests
         if: github.event_name != 'schedule'
         run: npm test
+      - name: Get the backup to restore
+        if: github.event_name == 'workflow_dispatch' && inputs.restore_from_run != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: history
+          path: restore
+          run-id: ${{ inputs.restore_from_run }}
+          github-token: ${{ github.token }}
       - name: Check every app
+        id: run
         run: node check/run.mjs
         env:
           STATUS_BASE: ${{ vars.STATUS_BASE || 'https://moonsteplabs.github.io/status' }}
+          STATUS_FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh_start && 'yes' || '' }}
+          STATUS_HISTORY: ${{ github.event_name == 'workflow_dispatch' && inputs.restore_from_run != '' && 'restore/history.json' || '' }}
           PRIVATE_CHECKS: ${{ secrets.PRIVATE_CHECKS }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # A copy of the history from every run, kept 3 days, so it can always be restored (AGENTS.md).
+      - name: Back up the history
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: history
+          path: site/data/history.json
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
       - id: deploy
-        uses: actions/deploy-pages@v4
-      # GitHub pauses scheduled runs in a repository with no new commits for 60 days. Once a day, say this one is on.
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      # GitHub pauses scheduled runs in a repository with no new commits for 60 days. Through one hour a day, say this
+      # one is on. If it ever stops anyway, the page says the checks are running late, and Actions can turn it back on.
       - name: Keep the checks on
         if: github.event_name == 'schedule'
         run: |
-          if [ "$(date -u +%H)" = "12" ] && [ "$(date -u +%M)" -lt 5 ]; then gh workflow enable check.yml; fi
+          if [ "$(date -u +%H)" = "12" ]; then gh workflow enable check.yml; fi
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Email the team when something is down

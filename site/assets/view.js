@@ -33,7 +33,11 @@ export function dayText(x) {
 }
 
 export const PILL = { ok: 'Working', slow: 'Slow', down: 'Down', maint: 'Maintenance', none: 'Not checked yet' };
-export const upText = (a) => (a.up == null ? 'No checks yet' : (Math.floor(a.up * 100) / 100).toFixed(2) + '% up');
+// Uptime for the days on screen: 90 on a laptop, 30 on a phone. Rounded down, never up.
+export function upText(a, n = 90) {
+  const u = n === 30 ? a.up30 : a.up;
+  return u == null ? 'No checks yet' : (Math.floor(u * 100) / 100).toFixed(2) + '% up';
+}
 export const speedText = (a) => (a.avgMs == null ? 'No checks yet today' : (a.avgMs / 1000).toFixed(1) + ' seconds on average today');
 export function lastText(a) {
   if (a.up == null) return 'No checks yet.';
@@ -48,20 +52,20 @@ export function hero(st, now) {
     return { tone: 'none', title: 'Checks start soon.', sub: 'This page fills in after the first round of checks.' };
   }
   if (now - st.at > LATE_MS) {
-    return { tone: 'late', title: 'Our checks are running late.', sub: 'The last one was ' + ago(st.at, now) + '. The apps are probably fine, and this page catches up on its own.' };
+    return { tone: 'late', title: 'Our checks are running late.', sub: 'The last one was ' + ago(st.at, now) + '. Late checks do not mean an app is down. This page catches up on its own when they run again.' };
   }
   const by = (s) => st.apps.filter((a) => a.state === s);
   const down = by('down'), slow = by('slow'), maint = by('maint');
   const others = (bad) => (bad.length < st.apps.length ? ' Every other app is working.' : '');
   if (down.length) {
     const first = Math.min(...down.map((a) => a.since || st.at));
-    const title = down.length === st.apps.length ? 'Moonstep is down. We are on it.'
-      : down.length === 1 ? down[0].name + ' is down. We are on it.' : names(down.map((a) => a.name)) + ' are down. We are on it.';
-    return { tone: 'down', title, sub: 'Our checks found it at ' + when(first, now) + ', and the team is on it.' + others(down) };
+    const title = down.length === st.apps.length ? 'Moonstep is down.'
+      : down.length === 1 ? down[0].name + ' is down.' : names(down.map((a) => a.name)) + ' are down.';
+    return { tone: 'down', title, sub: 'Our checks found it at ' + when(first, now) + ' and alerted the team.' + others(down) };
   }
   if (slow.length) {
     const title = slow.length === 1 ? slow[0].name + ' is slow right now.' : names(slow.map((a) => a.name)) + ' are slow right now.';
-    return { tone: 'slow', title, sub: 'It still works, just slower than it should. The team is on it.' + others(slow) };
+    return { tone: 'slow', title, sub: 'It still works, just slower than it should.' + others(slow) };
   }
   const plannedNow = (st.incidents && st.incidents.planned || []).filter((i) => Date.parse(i.start) <= now);
   if (maint.length || plannedNow.length) {
@@ -70,7 +74,7 @@ export function hero(st, now) {
   }
   const open = st.incidents && st.incidents.open || [];
   if (open.length) return { tone: 'slow', title: 'Everything is answering. We are watching one issue.', sub: 'Details are just below. Last check ' + ago(st.at, now) + '.' };
-  return { tone: 'ok', title: 'Everything is working.', sub: 'We check every app every ' + (st.interval || 5) + ' minutes. Last check ' + ago(st.at, now) + '.' };
+  return { tone: 'ok', title: 'Everything is working.', sub: 'We check each app about every ' + (st.interval || 5) + ' minutes. Last check ' + ago(st.at, now) + '.' };
 }
 
 // How an incident's update reads: the stage in a few words.

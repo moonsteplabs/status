@@ -5,22 +5,34 @@ last 90 days. Plain HTML, CSS and JavaScript, no packages. Built Dec 5, 2026 (Te
 service; it lives on GitHub, apart from the apps' own cloud, so it still works when they do not).
 
 ## How it works
-- `.github/workflows/check.yml` runs every 5 minutes (GitHub sometimes starts a scheduled run a few minutes late):
-  `check/run.mjs` checks every app, writes the page's data, and the workflow publishes `site/` to GitHub Pages. A last
-  step fails when something is down, so GitHub emails the team (tech@).
+- `.github/workflows/check.yml` runs about every 5 minutes (GitHub often starts a scheduled run a few minutes late,
+  so the page says "about"): `check/run.mjs` checks every app, writes the page's data, and the workflow publishes
+  `site/` to GitHub Pages. A last step fails when something is down, so GitHub emails the team (tech@) every run
+  until it is fixed. Slow sends no email; the page says so honestly and never claims the team is on it.
 - `check/targets.mjs`: the apps on the page and what each check asks for. Checks never sign in and never read a record.
-  The apps' database check reads a document nobody may read: "not allowed" proves the database is answering.
+  The apps' database check reads a document nobody may read: the database's own "Missing or insufficient
+  permissions" proves it is answering. Any other answer (a switched-off service, a billing lock) is down.
 - Two misses in a row: anything that is not ok gets a second look a minute later, and the better of the two counts.
   Slower than 3 seconds twice is slow. No answer in 10 seconds is a miss.
-- Nothing is stored in the repository. Each run reads the live page's `data/history.json`, adds its round, and
-  publishes again. If the live history cannot be read (not a first run), the run stops without publishing, so the
-  history is never wiped, and the failed run emails the team.
+- Each round counts the real minutes since the round before (at most 15: time nobody checked is neither up nor
+  down), so late runs and extra runs never skew downtime or uptime.
+- Nothing is stored in the repository. Each run reads the live page's `data/history.json` (at a new address each
+  time, so no cache hands back an older one), adds its round, and publishes again. Anything but a good history (a
+  404, an error, a shape it does not know) stops the run without publishing, so the history is never wiped, and the
+  failed run emails the team. Only a person starts a fresh history (below). Every run keeps a copy of the history as
+  a backup for 3 days.
 - `check/lib.mjs` holds the rules (tested); `site/assets/view.js` holds every sentence the page says (tested);
   `site/assets/status.js` draws the page from `data/status.json` and reads it again every minute.
-- Private checks: the `PRIVATE_CHECKS` secret (a JSON list of `{ "label", "url", "expect", "contains" }`) adds apps
-  that alert the team but never appear on the page, in the data or in the log by name (the log shows the label).
-  Apps that are private to one customer go there, never on the public page (Tech's call, Dec 5, 2026).
-- GitHub pauses scheduled runs in a repository with no commits for 60 days; once a day the workflow re-enables itself.
+- Private checks: the `PRIVATE_CHECKS` secret (a JSON list of `{ "label", "url", "expect", "contains" }`, for example
+  `[{ "label": "what it is, for us", "url": "https://...", "expect": [200], "contains": "words on the page" }]`) adds
+  apps that alert the team but never appear on the page or in its data. They are numbered in order (private-1,
+  private-2), and only the numbers are printed: the run log of a public repository is public, so a label or an
+  address never appears there. A secret that does not read right (a typo, a stray comma) alerts the team as
+  private-checks-setup, and the log says which entry. Apps that are private to one customer go there, never on the
+  public page (Tech's call, Dec 5, 2026).
+- GitHub pauses scheduled runs in a repository with no commits for 60 days; once a day the workflow tells GitHub it
+  is on. If the checks ever stop anyway, the page says they are running late within 20 minutes: open Actions, then
+  Check, and turn it back on.
 - The repository is public so the runs and the page cost nothing. It must never hold a secret, a record, a person's
   information or anything private. Private things go in repository secrets.
 
@@ -36,8 +48,23 @@ fixing, watching, fixed, planned, started, done.
 ```
 
 Add `"end"` and a short `"story"` (what happened, what we changed) when it is over. `kind` is down, slow or
-maintenance. Maintenance shows ahead of time (up to two weeks) and, while it runs, a miss on that app counts as
-maintenance and does not alert. Plain words, no blame, never a person's name or anything about a student or school.
+maintenance. Maintenance needs an `"end"`, at most 24 hours after its start (the checker refuses it otherwise, so a
+forgotten end can never switch the alerts off). It shows ahead of time (up to two weeks) and, while it runs, a miss
+on that app counts as maintenance and does not alert. Plain words, no blame, never a person's name or anything about a student or school.
+
+## Setting it up (once)
+1. Settings, Pages: Source "GitHub Actions". Custom domain status.moonsteplabs.com (the DNS record is a CNAME from
+   status to moonsteplabs.github.io), then Enforce HTTPS once GitHub offers it. `site/CNAME` alone does not set it.
+2. Settings, Secrets and variables, Actions: add `PRIVATE_CHECKS` (never in a file).
+3. Actions, Check, Run workflow, with Start a fresh history ticked. Only the very first run needs it; it does
+   nothing when a history exists. The push that first adds this repository fails its run on purpose (no history
+   yet); that one email is expected.
+4. The account that last changed the schedule in `check.yml` gets the failure emails: keep it moonstep-tech, with
+   Actions email notifications on.
+
+## Restoring the history from a backup
+Actions, Check: open the last good run and copy its number from the address (`.../actions/runs/<number>`). Then Run
+workflow with that number in Restore the history from the backup of this run. Backups are kept 3 days.
 
 ## Every change
 1. `npm test`. It must pass.

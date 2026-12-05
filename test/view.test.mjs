@@ -9,21 +9,27 @@ test('the top line says the worst thing that is true right now', () => {
   assert.deepEqual([hero(null, NOW).tone, hero(null, NOW).title], ['none', 'Checks start soon.']);
   const ok = sample('ok', NOW);
   assert.deepEqual([hero(ok, NOW).tone, hero(ok, NOW).title], ['ok', 'Everything is working.']);
-  assert.match(hero(ok, NOW).sub, /every 5 minutes\. Last check 2 minutes ago\.$/);
+  assert.match(hero(ok, NOW).sub, /about every 5 minutes\. Last check 2 minutes ago\.$/, 'GitHub starts some runs late: about, not exactly');
   const down = sample('down', NOW);
-  assert.deepEqual([hero(down, NOW).tone, hero(down, NOW).title], ['down', 'Stelly is down. We are on it.']);
-  assert.match(hero(down, NOW).sub, /found it at 4:12 pm.*Every other app is working\.$/);
+  assert.deepEqual([hero(down, NOW).tone, hero(down, NOW).title], ['down', 'Stelly is down.']);
+  assert.equal(hero(down, NOW).sub, 'Our checks found it at 4:12 pm and alerted the team. Every other app is working.');
   assert.equal(hero(sample('slow', NOW), NOW).title, 'Stelly is slow right now.');
+  assert.equal(hero(sample('slow', NOW), NOW).sub, 'It still works, just slower than it should. Every other app is working.', 'slow sends no email, so the page never says the team is on it');
   const late = sample('late', NOW);
   assert.deepEqual([hero(late, NOW).tone, hero(late, NOW).title], ['late', 'Our checks are running late.'], 'never pretend when the checks stop');
+  assert.doesNotMatch(hero(late, NOW).sub, /fine/, 'with no checks the page cannot know the apps are fine');
   const all = { ...ok, apps: ok.apps.map((a) => ({ ...a, state: 'down', since: NOW - 60000 })) };
-  assert.equal(hero(all, NOW).title, 'Moonstep is down. We are on it.');
+  assert.equal(hero(all, NOW).title, 'Moonstep is down.');
   assert.doesNotMatch(hero(all, NOW).sub, /Every other app/);
   const two = { ...ok, apps: ok.apps.map((a) => (['stelly', 'social'].includes(a.key) ? { ...a, state: 'down', since: NOW - 60000 } : a)) };
-  assert.equal(hero(two, NOW).title, 'Stelly and Tendessa are down. We are on it.');
+  assert.equal(hero(two, NOW).title, 'Stelly and Tendessa are down.');
   const maint = { ...ok, apps: ok.apps.map((a) => (a.key === 'billing' ? { ...a, state: 'maint' } : a)) };
   assert.equal(hero(maint, NOW).title, 'Planned maintenance on Billing.');
   assert.equal(hero({ ...ok, incidents: { ...ok.incidents, open: [{ id: 'x' }] } }, NOW).tone, 'slow');
+  for (const s of ['ok', 'slow', 'down', 'maint', 'late', 'none']) {
+    const h = hero(sample(s, NOW), NOW);
+    assert.doesNotMatch(h.title + ' ' + h.sub, /\bon it\b|probably|(?<!about )every 5 minutes/, 'only what is true: ' + s);
+  }
 });
 
 test('a day reads in plain words, and an empty day says it was not checked', () => {
@@ -39,6 +45,8 @@ test('uptime never rounds up to a perfect score it did not earn', () => {
   assert.equal(upText({ up: 99.9999 }), '99.99% up');
   assert.equal(upText({ up: 100 }), '100.00% up');
   assert.equal(upText({ up: null }), 'No checks yet');
+  assert.equal(upText({ up: 99.5, up30: 98.25 }, 30), '98.25% up', 'a phone shows 30 days, so its uptime is for 30 days');
+  assert.equal(upText({ up: 99.5, up30: 98.25 }, 90), '99.50% up');
   assert.equal(speedText({ avgMs: 640 }), '0.6 seconds on average today');
   assert.equal(lastText({ up: 100, last: null }), 'None in the last 90 days.');
   assert.equal(lastText({ up: 99, last: { d: '2026-12-02', kind: 'slow', min: 14 } }), 'Dec 2: slow for 14 minutes.');

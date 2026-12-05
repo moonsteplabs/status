@@ -21,7 +21,16 @@ test('no em or en dashes anywhere', () => {
 });
 
 // The words that must never appear here are kept only as fingerprints, so this public file does not hold them either.
-const NEVER = new Set(['2c249473aa501c43', 'a889fa49b78d9e52', '9ce8db922a8f4a7a', '8c21d8d9c6ac2c07', '802a32cf806c5c85', 'df0c4dd19ae70dc6', '2b04eaf4b25c9dc2', '9cc87cf6180d42a1', '2f1a5cc1d2c3a4a9']);
+const NEVER = new Set([
+  // people and their families, the old practice and the earlier apps
+  '2c249473aa501c43', 'a889fa49b78d9e52', '9ce8db922a8f4a7a', '8c21d8d9c6ac2c07', '802a32cf806c5c85', 'df0c4dd19ae70dc6',
+  '2b04eaf4b25c9dc2', '9cc87cf6180d42a1', '2f1a5cc1d2c3a4a9', 'bd50eb17ec514485', 'd2efaa6dd6ae6136', '57d3e46ff0a8ef24',
+  'ce0f6c28b5869ff1',
+  // AI tools and vendors
+  'c70eca6b0f88f44d', 'c857d09db23e6822', '7d3194f79e645c42', '60965168ce762e94', '053ea4804ef1bb33', '5d72436256ada538',
+  '3ea125d0bff386e6', '57de4cf40144bdf7', '487b91042c7cf27a', '920510199770f4d6', 'fc5a1047f5919892', '45d780f82c9247fc',
+  'add92b9cde2bdbf3', '6f7ac1823da81d2e',
+]);
 test('a public repository: no names of people, no old practice, no tool vendor', () => {
   for (const f of text) {
     for (const w of new Set(readFileSync(f, 'utf8').toLowerCase().match(/[a-z]+/g) || [])) {
@@ -33,7 +42,7 @@ test('a public repository: no names of people, no old practice, no tool vendor',
 test('the page runs no inline script or style, and its policy says so', () => {
   assert.doesNotMatch(page, /<script(?![^>]*\bsrc=)[^>]*>/, 'every script is a file');
   assert.doesNotMatch(page, /<style|\sstyle=|\son[a-z]+=/i, 'no inline styles or handlers');
-  assert.match(page, /http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self';/);
+  assert.ok(page.includes(`http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"`), 'the whole policy, exactly');
   for (const f of ['site/assets/status.js', 'site/assets/view.js']) {
     const s = readFileSync(join(root, f), 'utf8');
     assert.doesNotMatch(s, /innerHTML|outerHTML|insertAdjacentHTML|eval\(|new Function|document\.write/, f);
@@ -58,6 +67,8 @@ test('every check is https, says what it expects, and the apps on the page are t
     }
   }
   assert.doesNotMatch(JSON.stringify(TARGETS), /stelly\.moonsteplabs\.com|todos/, 'private apps stay off the public list');
+  const dbs = TARGETS.flatMap((t) => t.checks).filter((c) => /firestore/.test(c.url));
+  assert.ok(dbs.length && dbs.every((c) => c.expect.length === 1 && c.expect[0] === 403 && c.contains === 'Missing or insufficient permissions'), 'the database passes only on its rules saying no');
 });
 
 test('incidents.json is valid as committed', () => {
@@ -70,4 +81,26 @@ test('the news feed escapes what it quotes', () => {
   assert.match(x, /A &lt;b&gt; &amp; &quot;c&quot;/);
   assert.match(x, /x &lt; y/);
   assert.match(x, /^<\?xml version="1.0"/);
+});
+
+const yml = (f) => readFileSync(join(root, '.github/workflows', f), 'utf8');
+test('the workflows: pinned actions, one run at a time, tests before publishing, one secret, no fresh start by accident', () => {
+  for (const f of ['check.yml', 'test.yml']) {
+    const uses = yml(f).match(/uses: \S+/g) || [];
+    assert.ok(uses.length, f);
+    for (const u of uses) assert.match(u, /^uses: actions\/[a-z-]+@[0-9a-f]{40}$/, f + ': every action pinned to a commit');
+    assert.doesNotMatch(yml(f), /contents: write/, f);
+  }
+  const c = yml('check.yml');
+  assert.match(c, /\nconcurrency:\n  group: status\n  cancel-in-progress: false\n/);
+  assert.match(c, /- name: Tests\n\s+if: github\.event_name != 'schedule'\n\s+run: npm test\n/);
+  assert.ok(c.indexOf('run: npm test') < c.indexOf('run: node check/run.mjs') && c.indexOf('run: node check/run.mjs') < c.indexOf('deploy-pages'));
+  assert.deepEqual([...new Set(c.match(/secrets\.[A-Za-z_]+/g))], ['secrets.PRIVATE_CHECKS']);
+  assert.match(c, /STATUS_FRESH: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.fresh_start && 'yes' \|\| '' \}\}/);
+  assert.match(c, /name: history\n\s+path: site\/data\/history\.json\n\s+retention-days: 3/, 'every run keeps a backup');
+  assert.match(c, /- name: Email the team when something is down\n\s+run: node check\/alert\.mjs\s*$/, 'the alert is the last step');
+  assert.doesNotMatch(c, /\$\{\{ inputs\.[a-z_]+ \}\}[^\n]*\n?[^\n]*run:|run:[^\n]*\$\{\{ inputs\./, 'inputs never reach a shell line');
+  const t = yml('test.yml');
+  assert.match(t, /on:\n  pull_request:\n/);
+  assert.doesNotMatch(t, /secrets\./);
 });

@@ -1,9 +1,13 @@
-// The workflow's last step: when something is down (and not in planned maintenance), fail, so GitHub emails the team.
+// The workflow's last step: when something is down (and not in planned maintenance), or the private checks' secret does
+// not read right, fail, so GitHub emails the team.
 import { readFileSync } from 'node:fs';
 let down = '';
 try { down = readFileSync(new URL('../alert.txt', import.meta.url), 'utf8').trim(); } catch { down = ''; }
 if (down) {
-  console.error('Down now, two checks in a row: ' + down.split('\n').join(', ') + '. Post an update in incidents.json.');
+  const list = down.split('\n');
+  const apps = list.filter((k) => k !== 'private-checks-setup');
+  if (apps.length) console.error('Down now, two checks in a row: ' + apps.join(', ') + '. Post an update in incidents.json.');
+  if (list.includes('private-checks-setup')) console.error('The PRIVATE_CHECKS secret does not read right, so some private checks are not running. The log above says which entry.');
   process.exit(1);
 }
 console.log('Everything answered.');

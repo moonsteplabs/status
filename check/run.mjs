@@ -1,15 +1,18 @@
 // One round of checks, every 5 minutes on GitHub (.github/workflows/check.yml), outside the apps' own cloud.
 //
 // 1. Read the history the live page already has (data/history.json), so nothing is kept in the repository.
-//    If the live page cannot be read, stop: publishing now would wipe the history.
+//    Anything but a good history stops the run without publishing, so the history is never wiped (lib.mjs,
+//    historyFrom). Every run also keeps a copy as a workflow backup for 3 days.
 // 2. Check every app. Any check that misses gets a second look a minute later; two misses in a row count.
 // 3. Fold the round into the history, then write the page's data (status.json), the history and the feed.
 // 4. Write alert.txt with what is down, so the last step of the workflow fails and the team gets an email.
 //
-// Local runs: STATUS_HISTORY=path reads history from a file instead, and RETRY_MS sets the second look's wait.
+// STATUS_HISTORY=path reads the history from a file instead (a restore from a backup, or a local run).
+// STATUS_FRESH=yes allows a fresh history, only when the live page has none (the very first run).
+// RETRY_MS sets the second look's wait (local runs).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { TARGETS, SLOW_MS, TIMEOUT_MS, INTERVAL_MIN } from './targets.mjs';
-import { judgeOne, judgeApp, twoInARow, fold, appView, incidentView, alerts, checkIncidents } from './lib.mjs';
+import { judgeOne, judgeApp, twoInARow, checkIncidents, historyFrom, parsePrivate, buildRun } from './lib.mjs';
 import { feed } from './feed.mjs';
 
 // Where the live page is: GitHub's own address works before and after status.moonsteplabs.com points at it.
@@ -39,22 +42,10 @@ async function round(targets) {
 }
 
 async function history() {
-  if (process.env.STATUS_HISTORY) {
-    try { return JSON.parse(readFileSync(process.env.STATUS_HISTORY, 'utf8')); } catch { return null; }
-  }
-  const r = await fetch(BASE + '/data/history.json', { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null);
-  if (r && r.status === 404) return null; // the first run: nothing published yet
-  if (!r || !r.ok) throw new Error('could not read the live history (' + (r ? r.status : 'no answer') + '); not publishing, so nothing is wiped');
-  return r.json();
-}
-
-// Private checks (the PRIVATE_CHECKS secret, a list of { label, url, expect, contains }): only for the team's alert.
-// Their names and results never reach the page, the data or the log; the log shows the label only.
-function privateChecks() {
-  try {
-    const list = JSON.parse(process.env.PRIVATE_CHECKS || '[]');
-    return Array.isArray(list) ? list.filter((c) => c && c.label && /^https:\/\//.test(c.url) && Array.isArray(c.expect)) : [];
-  } catch { return []; }
+  if (process.env.STATUS_HISTORY) return historyFrom({ status: 200, text: readFileSync(process.env.STATUS_HISTORY, 'utf8') }, false);
+  // A new address every time, so no cache between here and GitHub Pages hands back an older history.
+  const r = await fetch(BASE + '/data/history.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null);
+  return historyFrom(r && { status: r.status, text: r.status === 200 ? await r.text() : '' }, process.env.STATUS_FRESH === 'yes');
 }
 
 const incidentsDoc = JSON.parse(readFileSync(new URL('../incidents.json', import.meta.url), 'utf8'));
@@ -64,23 +55,13 @@ const incidents = incidentsDoc.incidents;
 
 const prev = await history();
 const ms = Date.now();
-const priv = privateChecks();
-const [res, pres] = await Promise.all([
-  round(TARGETS),
-  priv.length ? round(priv.map((c) => ({ key: c.label, checks: [c] }))) : {},
-]);
-const h = fold(prev, res, ms, INTERVAL_MIN, incidents);
+const priv = parsePrivate(process.env.PRIVATE_CHECKS);
+const [res, pres] = await Promise.all([round(TARGETS), priv.checks.length ? round(priv.checks) : {}]);
+const run = buildRun({ prev, round: res, privateRound: pres, privateBad: priv.bad, ms, incidents, targets: TARGETS, interval: INTERVAL_MIN, slowMs: SLOW_MS });
 
 mkdirSync(new URL('data/', site), { recursive: true });
-writeFileSync(new URL('data/history.json', site), JSON.stringify(h));
-writeFileSync(new URL('data/status.json', site), JSON.stringify({
-  v: 1, at: ms, interval: INTERVAL_MIN, slowMs: SLOW_MS,
-  apps: TARGETS.map((t) => appView(t, h, ms)),
-  incidents: incidentView(incidents, ms),
-}));
+writeFileSync(new URL('data/history.json', site), JSON.stringify(run.history));
+writeFileSync(new URL('data/status.json', site), JSON.stringify(run.status));
 writeFileSync(new URL('feed.xml', site), feed(incidents, ms));
-
-const down = [...alerts(res, incidents, ms), ...Object.entries(pres).filter(([, r]) => r.state === 'down').map(([k]) => k)];
-writeFileSync(new URL('../alert.txt', import.meta.url), down.join('\n'));
-for (const t of TARGETS) console.log(t.key.padEnd(9), res[t.key].state.padEnd(5), Math.round(res[t.key].ms) + ' ms', res[t.key].why || '');
-for (const [k, r] of Object.entries(pres)) console.log(k.padEnd(9), r.state);
+writeFileSync(new URL('../alert.txt', import.meta.url), run.alert);
+console.log(run.log.join('\n'));
