@@ -183,3 +183,12 @@ test('a run: private checks reach only the alert and the log, by number; public 
   assert.equal(buildRun({ prev: null, round, ms: T0, incidents: [], targets: TARGETS, interval: 5, slowMs: 3000 }).alert, 'stelly');
   assert.equal(run.status.apps.find((a) => a.key === 'stelly').state, 'down');
 });
+
+test('private checks: the expected count catches a deleted or renamed secret', () => {
+  const one = JSON.stringify([{ url: 'https://example.org/x', expect: [200] }]);
+  assert.deepEqual(parsePrivate(one, '1').bad, []);
+  assert.deepEqual(parsePrivate(one, '').bad, [], 'no expected count set: as before');
+  assert.match(parsePrivate(undefined, '1').bad[0], /expected 1 private checks, found 0/, 'the secret is gone');
+  assert.match(parsePrivate(one, '2').bad.join(' '), /expected 2/);
+  assert.match(parsePrivate(one, 'two').bad.join(' '), /expected two/);
+});

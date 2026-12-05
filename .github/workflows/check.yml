@@ -56,13 +56,14 @@ jobs:
           STATUS_FRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.fresh_start && 'yes' || '' }}
           STATUS_HISTORY: ${{ github.event_name == 'workflow_dispatch' && inputs.restore_from_run != '' && 'restore/history.json' || '' }}
           PRIVATE_CHECKS: ${{ secrets.PRIVATE_CHECKS }}
-      # A copy of the history from every run, kept 3 days, so it can always be restored (AGENTS.md).
+          PRIVATE_CHECKS_EXPECTED: ${{ vars.PRIVATE_CHECKS_EXPECTED }}
+      # A copy of the history from every run, kept 14 days, so it can always be restored (AGENTS.md).
       - name: Back up the history
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: history
           path: site/data/history.json
-          retention-days: 3
+          retention-days: 14
           if-no-files-found: error
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

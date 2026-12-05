@@ -2,7 +2,7 @@
 //
 // 1. Read the history the live page already has (data/history.json), so nothing is kept in the repository.
 //    Anything but a good history stops the run without publishing, so the history is never wiped (lib.mjs,
-//    historyFrom). Every run also keeps a copy as a workflow backup for 3 days.
+//    historyFrom). Every run also keeps a copy as a workflow backup for 14 days.
 // 2. Check every app. Any check that misses gets a second look a minute later; two misses in a row count.
 // 3. Fold the round into the history, then write the page's data (status.json), the history and the feed.
 // 4. Write alert.txt with what is down, so the last step of the workflow fails and the team gets an email.
@@ -55,7 +55,7 @@ const incidents = incidentsDoc.incidents;
 
 const prev = await history();
 const ms = Date.now();
-const priv = parsePrivate(process.env.PRIVATE_CHECKS);
+const priv = parsePrivate(process.env.PRIVATE_CHECKS, process.env.PRIVATE_CHECKS_EXPECTED); // never printed: only numbers
 const [res, pres] = await Promise.all([round(TARGETS), priv.checks.length ? round(priv.checks) : {}]);
 const run = buildRun({ prev, round: res, privateRound: pres, privateBad: priv.bad, ms, incidents, targets: TARGETS, interval: INTERVAL_MIN, slowMs: SLOW_MS });
 

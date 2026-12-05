@@ -173,7 +173,18 @@ export function historyFrom(answer, fresh) {
 // numbered in order (private-1, private-2), and only the numbers are ever printed: the run log of a public repository
 // is public, so a label or an address never appears there. A secret that does not read right is an alert of its own,
 // so a typo never switches a check off without anyone knowing.
-export function parsePrivate(raw) {
+// expected (the PRIVATE_CHECKS_EXPECTED repo variable) is how many there should be: a deleted or renamed secret, or a
+// lost entry, is then an alert too, not a quiet zero.
+export function parsePrivate(raw, expected) {
+  const want = expected == null || String(expected).trim() === '' ? null : Number(expected);
+  const r = readPrivate(raw);
+  if (want != null && (!Number.isInteger(want) || r.checks.length !== want)) {
+    r.bad.push('expected ' + expected + ' private checks, found ' + r.checks.length + ' that read right');
+  }
+  return r;
+}
+
+function readPrivate(raw) {
   if (raw == null || String(raw).trim() === '') return { checks: [], bad: [] };
   let list;
   try { list = JSON.parse(raw); } catch { return { checks: [], bad: ['PRIVATE_CHECKS is not valid JSON'] }; }

@@ -97,10 +97,26 @@ test('the workflows: pinned actions, one run at a time, tests before publishing,
   assert.ok(c.indexOf('run: npm test') < c.indexOf('run: node check/run.mjs') && c.indexOf('run: node check/run.mjs') < c.indexOf('deploy-pages'));
   assert.deepEqual([...new Set(c.match(/secrets\.[A-Za-z_]+/g))], ['secrets.PRIVATE_CHECKS']);
   assert.match(c, /STATUS_FRESH: \$\{\{ github\.event_name == 'workflow_dispatch' && inputs\.fresh_start && 'yes' \|\| '' \}\}/);
-  assert.match(c, /name: history\n\s+path: site\/data\/history\.json\n\s+retention-days: 3/, 'every run keeps a backup');
+  assert.match(c, /name: history\n\s+path: site\/data\/history\.json\n\s+retention-days: 14/, 'every run keeps a backup');
   assert.match(c, /- name: Email the team when something is down\n\s+run: node check\/alert\.mjs\s*$/, 'the alert is the last step');
   assert.doesNotMatch(c, /\$\{\{ inputs\.[a-z_]+ \}\}[^\n]*\n?[^\n]*run:|run:[^\n]*\$\{\{ inputs\./, 'inputs never reach a shell line');
   const t = yml('test.yml');
   assert.match(t, /on:\n  pull_request:\n/);
   assert.doesNotMatch(t, /secrets\./);
+});
+
+const src = (f) => readFileSync(join(root, f), 'utf8');
+test('the glue the unit tests cannot reach: fresh reads, the quiet clock, small phones, the secret never printed', () => {
+  assert.match(src('check/run.mjs'), /\/data\/history\.json\?t=' \+ Date\.now\(\)/, 'the history is read at a new address each time');
+  assert.match(src('site/assets/status.js'), /fetch\('data\/status\.json\?t=' \+ Date\.now\(\)/, 'the page reads its data at a new address');
+  const js = src('site/assets/status.js');
+  assert.match(js, /if \(said !== null && said !== h\.title\) \$\('say'\)\.textContent = h\.title;/, 'only a change of state is read out');
+  assert.doesNotMatch(js, /\$\('say'\)\.textContent = h\.sub|heroSub'\)\.setAttribute\('aria-live/);
+  assert.equal((page.match(/aria-live="polite"/g) || []).length, 1, 'one polite live region, the state line');
+  assert.match(page, /<p class="sr" id="say" aria-live="polite"><\/p>/);
+  assert.match(src('site/assets/status.css'), /@media \(max-width:420px\)\{\s*\.brand b\{position:absolute;width:1px;height:1px;/, 'small phones: the header fits');
+  const run = src('check/run.mjs');
+  assert.equal((run.match(/process\.env\.PRIVATE_CHECKS\b(?!_)/g) || []).length, 1, 'the secret is read once');
+  assert.match(run, /parsePrivate\(process\.env\.PRIVATE_CHECKS, process\.env\.PRIVATE_CHECKS_EXPECTED\)/);
+  assert.doesNotMatch(run, /console\.(log|error)\([^)]*(PRIVATE|priv\b|priv\.|pres\b)/, 'nothing private is printed but the log lines');
 });
