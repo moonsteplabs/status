@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { hero, dayText, dayTone, upText, speedText, lastText, result, time, when, ago, LATE_MS } from '../site/assets/view.js';
+import { sample } from '../dev/sample.mjs';
+
+const NOW = Date.parse('2026-12-05T16:35:00-05:00');
+
+test('the top line says the worst thing that is true right now', () => {
+  assert.deepEqual([hero(null, NOW).tone, hero(null, NOW).title], ['none', 'Checks start soon.']);
+  const ok = sample('ok', NOW);
+  assert.deepEqual([hero(ok, NOW).tone, hero(ok, NOW).title], ['ok', 'Everything is working.']);
+  assert.match(hero(ok, NOW).sub, /every 5 minutes\. Last check 2 minutes ago\.$/);
+  const down = sample('down', NOW);
+  assert.deepEqual([hero(down, NOW).tone, hero(down, NOW).title], ['down', 'Stelly is down. We are on it.']);
+  assert.match(hero(down, NOW).sub, /found it at 4:12 pm.*Every other app is working\.$/);
+  assert.equal(hero(sample('slow', NOW), NOW).title, 'Stelly is slow right now.');
+  const late = sample('late', NOW);
+  assert.deepEqual([hero(late, NOW).tone, hero(late, NOW).title], ['late', 'Our checks are running late.'], 'never pretend when the checks stop');
+  const all = { ...ok, apps: ok.apps.map((a) => ({ ...a, state: 'down', since: NOW - 60000 })) };
+  assert.equal(hero(all, NOW).title, 'Moonstep is down. We are on it.');
+  assert.doesNotMatch(hero(all, NOW).sub, /Every other app/);
+  const two = { ...ok, apps: ok.apps.map((a) => (['stelly', 'social'].includes(a.key) ? { ...a, state: 'down', since: NOW - 60000 } : a)) };
+  assert.equal(hero(two, NOW).title, 'Stelly and Tendessa are down. We are on it.');
+  const maint = { ...ok, apps: ok.apps.map((a) => (a.key === 'billing' ? { ...a, state: 'maint' } : a)) };
+  assert.equal(hero(maint, NOW).title, 'Planned maintenance on Billing.');
+  assert.equal(hero({ ...ok, incidents: { ...ok.incidents, open: [{ id: 'x' }] } }, NOW).tone, 'slow');
+});
+
+test('a day reads in plain words, and an empty day says it was not checked', () => {
+  assert.equal(dayText({ d: '2026-12-02', n: 288, down: 0, slow: 14, maint: 0 }), 'Dec 2: slow for 14 minutes');
+  assert.equal(dayText({ d: '2026-11-18', n: 288, down: 5, slow: 0, maint: 0 }), 'Nov 18: down for 5 minutes');
+  assert.equal(dayText({ d: '2026-12-01', n: 288, down: 0, slow: 0, maint: 0 }), 'Dec 1: no problems');
+  assert.equal(dayText({ d: '2026-10-01', n: 0, down: 0, slow: 0, maint: 0 }), 'Oct 1: no checks yet');
+  assert.equal(dayText({ d: '2026-10-06', n: 1, down: 0, slow: 0, maint: 1 }), 'Oct 6: planned maintenance, 1 minute');
+  assert.deepEqual(['ok', 'down', 'none'], [dayTone({ n: 1, down: 0, slow: 0, maint: 0 }), dayTone({ n: 1, down: 5, slow: 5, maint: 0 }), dayTone({ n: 0 })]);
+});
+
+test('uptime never rounds up to a perfect score it did not earn', () => {
+  assert.equal(upText({ up: 99.9999 }), '99.99% up');
+  assert.equal(upText({ up: 100 }), '100.00% up');
+  assert.equal(upText({ up: null }), 'No checks yet');
+  assert.equal(speedText({ avgMs: 640 }), '0.6 seconds on average today');
+  assert.equal(lastText({ up: 100, last: null }), 'None in the last 90 days.');
+  assert.equal(lastText({ up: 99, last: { d: '2026-12-02', kind: 'slow', min: 14 } }), 'Dec 2: slow for 14 minutes.');
+});
+
+test('times are Eastern, in the way people say them', () => {
+  assert.equal(time(Date.parse('2026-12-05T21:12:00Z')), '4:12 pm');
+  assert.equal(when(Date.parse('2026-12-02T21:12:00Z'), NOW), 'Dec 2 at 4:12 pm');
+  assert.equal(ago(NOW - 120000, NOW), '2 minutes ago');
+  assert.equal(result({ kind: 'slow', start: '2026-12-02T16:12:00-05:00', end: '2026-12-02T16:26:00-05:00' }), '14 minutes · Fixed');
+  assert.equal(result({ kind: 'maintenance', start: '2026-10-06T02:00:00-04:00', end: '2026-10-06T02:20:00-04:00' }), '20 minutes · Done as planned');
+  assert.ok(LATE_MS >= 3 * 5 * 60000, 'late means several missed rounds, not one slow run');
+});

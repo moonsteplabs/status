@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Moonstep Labs status</title>
+<meta name="description" content="Whether the Moonstep Labs website and apps are working right now, and how they did over the last 90 days.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="Moonstep Labs status" href="feed.xml">
+<link rel="stylesheet" href="assets/status.css">
+<script type="module" src="assets/status.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the status</a>
+<header class="bar">
+<div class="in">
+<a class="brand" href="https://moonsteplabs.com"><img src="assets/mark.svg" alt="" width="32" height="32"><b>Moonstep Labs</b></a>
+<span class="chip">Status</span>
+<span class="grow"></span>
+<a class="home" href="https://moonsteplabs.com">moonsteplabs.com</a>
+<a class="btn" href="#updates">Get updates</a>
+</div>
+</header>
+<main id="main" class="in">
+<section class="hero tone-none" id="hero">
+<span class="dot" aria-hidden="true"></span>
+<div class="hero-words" aria-live="polite">
+<h1 id="heroTitle">Checking the apps.</h1>
+<p id="heroSub">One moment.</p>
+</div>
+</section>
+
+<section class="now" id="now" hidden aria-labelledby="now-h"></section>
+<section class="planned" id="planned" hidden aria-label="Planned maintenance"></section>
+
+<section aria-labelledby="apps-h">
+<div class="sh">
+<h2 id="apps-h">Every app, the last <span id="ndays">90</span> days</h2>
+<p class="hint">Tap an app to see what we check. Point at a day for its story.</p>
+</div>
+<div class="apps" id="apps"></div>
+<ul class="legend" aria-label="What the colors mean">
+<li><i class="t-ok" aria-hidden="true"></i>Working</li>
+<li><i class="t-slow" aria-hidden="true"></i>Slow</li>
+<li><i class="t-down" aria-hidden="true"></i>Down</li>
+<li><i class="t-maint" aria-hidden="true"></i>Planned maintenance</li>
+<li><i class="t-none" aria-hidden="true"></i>Not checked yet</li>
+</ul>
+</section>
+
+<section aria-labelledby="past-h">
+<h2 id="past-h">Past problems</h2>
+<div class="past" id="past"></div>
+<p class="note" id="pastNote">No problems in the last 90 days.</p>
+</section>
+
+<section class="card" aria-labelledby="how-h">
+<h2 id="how-h">How we check</h2>
+<div class="how">
+<div><h3>Every 5 minutes</h3><p>A checker opens each app the way you would: the page loads, sign-in answers, and the apps’ database answers.</p></div>
+<div><h3>Two misses means down</h3><p>One miss can be a blip, so a second look comes a minute later. Slower than 3 seconds twice in a row means slow.</p></div>
+<div><h3>It lives apart from the apps</h3><p>This page and its checker run outside the apps’ own cloud, so this page still works when they do not.</p></div>
+<div><h3>It never sees your records</h3><p>Checks never sign in and never read a record. No student, family or school information is ever on this page.</p></div>
+</div>
+</section>
+
+<section class="card updates" id="updates" aria-labelledby="up-h">
+<h2 id="up-h">Get updates</h2>
+<p>An email when something breaks, when it is fixed, and before planned maintenance. Nothing else, ever.</p>
+<p class="soon">Email updates start soon. Until then, every update is in the <a href="feed.xml">news feed</a>, for any news reader.</p>
+</section>
+</main>
+<footer class="foot">
+<div class="in">
+<span>Need a person? <a href="tel:+16162022734">Call or text (616) 202-2734</a> · <a href="mailto:hello@moonsteplabs.com">hello@moonsteplabs.com</a></span>
+<span class="grow"></span>
+<span>Times are Eastern</span>
+<a href="https://moonsteplabs.com/accessibility">Accessibility</a>
+<span>© Moonstep Labs</span>
+</div>
+</footer>
+<noscript><p class="noscript">This page needs JavaScript to show the live checks. The news feed at status.moonsteplabs.com/feed.xml has every update.</p></noscript>
+</body>
+</html>

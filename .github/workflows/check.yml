@@ -1,0 +1,52 @@
+# Every 5 minutes: check every app, publish the page, and email the team when something is down.
+# The repository is public so these runs and the page cost nothing; it holds no secrets and no records.
+name: Check
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: status
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        if: github.event_name != 'schedule'
+        run: npm test
+      - name: Check every app
+        run: node check/run.mjs
+        env:
+          STATUS_BASE: ${{ vars.STATUS_BASE || 'https://moonsteplabs.github.io/status' }}
+          PRIVATE_CHECKS: ${{ secrets.PRIVATE_CHECKS }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # GitHub pauses scheduled runs in a repository with no new commits for 60 days. Once a day, say this one is on.
+      - name: Keep the checks on
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%H)" = "12" ] && [ "$(date -u +%M)" -lt 5 ]; then gh workflow enable check.yml; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Email the team when something is down
+        run: node check/alert.mjs
