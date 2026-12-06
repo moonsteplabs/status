@@ -7,7 +7,7 @@ if (down) {
   const list = down.split('\n');
   const apps = list.filter((k) => k !== 'private-checks-setup');
   if (apps.length) console.error('Down now, two checks in a row: ' + apps.join(', ') + '. Post an update in incidents.json.');
-  if (list.includes('private-checks-setup')) console.error('The PRIVATE_CHECKS secret does not read right, so some private checks are not running. The log above says which entry.');
+  if (list.includes('private-checks-setup')) console.error('The PRIVATE_CHECKS secret is missing or does not read right, so some private checks are not running. The log above says what is wrong.');
   process.exit(1);
 }
 console.log('Everything answered.');

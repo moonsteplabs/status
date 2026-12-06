@@ -179,7 +179,7 @@ export function parsePrivate(raw, expected) {
   const want = expected == null || String(expected).trim() === '' ? null : Number(expected);
   const r = readPrivate(raw);
   if (want != null && (!Number.isInteger(want) || r.checks.length !== want)) {
-    r.bad.push('expected ' + expected + ' private checks, found ' + r.checks.length + ' that read right');
+    r.bad.push('expected ' + String(expected).trim() + ' private check' + (want === 1 ? '' : 's') + ', found ' + r.checks.length + ' that read right');
   }
   return r;
 }

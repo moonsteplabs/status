@@ -26,11 +26,11 @@ service; it lives on GitHub, apart from the apps' own cloud, so it still works w
 - Private checks: the `PRIVATE_CHECKS` secret (a JSON list of `{ "label", "url", "expect", "contains" }`, for example
   `[{ "label": "what it is, for us", "url": "https://...", "expect": [200], "contains": "words on the page" }]`) adds
   apps that alert the team but never appear on the page or in its data. They are numbered in order (private-1,
-  private-2), and only the numbers are printed: the run log of a public repository is public, so a label or an
-  address never appears there. A secret that does not read right (a typo, a stray comma) alerts the team as
-  private-checks-setup, and the log says which entry. The repository variable `PRIVATE_CHECKS_EXPECTED` holds how
-  many there should be, so a deleted or renamed secret alerts too, never a quiet zero. Apps that are private to one customer go there, never on the
-  public page (Tech's call, Dec 5, 2026).
+  private-2), and only the numbers are printed: the run log of a public repository is public, so a label or an address
+  never appears there. A secret that does not read right (a typo, a stray comma) alerts the team as
+  private-checks-setup, and the log says which entry. The repository variable `PRIVATE_CHECKS_EXPECTED` holds how many
+  there should be, so a deleted or renamed secret alerts too, never a quiet zero. Apps that are private to one customer
+  go there, never on the public page (Tech's call, Dec 5, 2026).
 - GitHub pauses scheduled runs in a repository with no commits for 60 days; once a day the workflow tells GitHub it
   is on. If the checks ever stop anyway, the page says they are running late within 20 minutes: open Actions, then
   Check, and turn it back on.
@@ -48,19 +48,19 @@ fixing, watching, fixed, planned, started, done.
   "updates": [{ "at": "2026-12-05T16:20:00-05:00", "stage": "looking", "text": "Stelly takes about 5 seconds to open. It still saves everything." }] }
 ```
 
-Add `"end"` and a short `"story"` (what happened, what we changed) when it is over. `kind` is down, slow or
-maintenance. Maintenance needs an `"end"`, at most 24 hours after its start (the checker refuses it otherwise, so a
-forgotten end can never switch the alerts off). It shows ahead of time (up to two weeks) and, while it runs, a miss
-on that app counts as maintenance and does not alert. Plain words, no blame, never a person's name or anything about a student or school.
+Add `"end"` and a short `"story"` (what happened, what we changed) when it is over. `kind` is down, slow or maintenance.
+Maintenance needs an `"end"`, at most 24 hours after its start (the checker refuses it otherwise, so a forgotten end can
+never switch the alerts off). It shows ahead of time (up to two weeks) and, while it runs, a miss on that app counts as
+maintenance and does not alert. Plain words, no blame, never a person's name or anything about a student or school.
 
 ## Setting it up (once), in this order
 1. Settings, Pages: Source "GitHub Actions".
 2. Actions, Check, Run workflow, with Start a fresh history ticked, right away. Only the very first run needs it;
    it does nothing when a history exists. Until it runs, every run fails on purpose (no history yet) and emails, so
    do it straight after the first push.
-3. Custom domain status.moonsteplabs.com (the DNS record is a CNAME from status to moonsteplabs.github.io), once the
-   address answers; then Enforce HTTPS once GitHub offers it. `site/CNAME` alone does not set it. Then set the
-   repository variable `STATUS_BASE` to https://status.moonsteplabs.com.
+3. Custom domain status.moonsteplabs.com (the DNS record is a CNAME from status to moonsteplabs.github.io), once
+   status.moonsteplabs.com answers (its CNAME is live); then Enforce HTTPS once GitHub offers it. `site/CNAME` alone
+   does not set it. Then set the repository variable `STATUS_BASE` to https://status.moonsteplabs.com.
 4. Settings, Secrets and variables, Actions: the `PRIVATE_CHECKS` secret (never in a file) and the
    `PRIVATE_CHECKS_EXPECTED` variable (how many entries it has).
 5. The account that last changed the schedule in `check.yml` gets the failure emails: keep it moonstep-tech, with
@@ -69,7 +69,6 @@ on that app counts as maintenance and does not alert. Plain words, no blame, nev
 ## Restoring the history from a backup
 Actions, Check: open the last good run and copy its number from the address (`.../actions/runs/<number>`). Then Run
 workflow with that number in Restore the history from the backup of this run. Backups are kept 14 days.
-
 
 ## Every change
 1. `npm test`. It must pass.

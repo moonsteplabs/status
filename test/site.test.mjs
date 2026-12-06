@@ -110,7 +110,7 @@ test('the glue the unit tests cannot reach: fresh reads, the quiet clock, small 
   assert.match(src('check/run.mjs'), /\/data\/history\.json\?t=' \+ Date\.now\(\)/, 'the history is read at a new address each time');
   assert.match(src('site/assets/status.js'), /fetch\('data\/status\.json\?t=' \+ Date\.now\(\)/, 'the page reads its data at a new address');
   const js = src('site/assets/status.js');
-  assert.match(js, /if \(said !== null && said !== h\.title\) \$\('say'\)\.textContent = h\.title;/, 'only a change of state is read out');
+  assert.match(js, /if \(said !== null && said !== h\.title\) \$\('say'\)\.textContent = h\.title;\n\s+said = h\.title;/, 'only a change of state is read out, and the last one is remembered');
   assert.doesNotMatch(js, /\$\('say'\)\.textContent = h\.sub|heroSub'\)\.setAttribute\('aria-live/);
   assert.equal((page.match(/aria-live="polite"/g) || []).length, 1, 'one polite live region, the state line');
   assert.match(page, /<p class="sr" id="say" aria-live="polite"><\/p>/);
@@ -118,5 +118,6 @@ test('the glue the unit tests cannot reach: fresh reads, the quiet clock, small 
   const run = src('check/run.mjs');
   assert.equal((run.match(/process\.env\.PRIVATE_CHECKS\b(?!_)/g) || []).length, 1, 'the secret is read once');
   assert.match(run, /parsePrivate\(process\.env\.PRIVATE_CHECKS, process\.env\.PRIVATE_CHECKS_EXPECTED\)/);
-  assert.doesNotMatch(run, /console\.(log|error)\([^)]*(PRIVATE|priv\b|priv\.|pres\b)/, 'nothing private is printed but the log lines');
+  assert.doesNotMatch(run, /(console\.\w+|process\.std(out|err)\.write)\([^)]*(PRIVATE|priv\b|priv\.|pres\b)/, 'nothing private is printed but the log lines');
+  assert.match(yml('check.yml'), /PRIVATE_CHECKS_EXPECTED: \$\{\{ vars\.PRIVATE_CHECKS_EXPECTED \}\}/, 'the expected count reaches the checker');
 });
