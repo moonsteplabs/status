@@ -5,8 +5,9 @@ last 90 days. Plain HTML, CSS and JavaScript, no packages. Built Dec 5, 2026 (Te
 service; it lives on GitHub, apart from the apps' own cloud, so it still works when they do not).
 
 ## How it works
-- `.github/workflows/check.yml` runs about every 5 minutes (GitHub often starts a scheduled run a few minutes late,
-  so the page says "about"): `check/run.mjs` checks every app, writes the page's data, and the workflow publishes
+- `.github/workflows/check.yml` runs about every 5 minutes: a timer in the website's Google Cloud project starts it
+  every 5 minutes (`timer/`, below), and GitHub's own schedule stays on as the backup (in practice GitHub fires it only
+  about once an hour, so on its own the page would say it is running late most of the time): `check/run.mjs` checks every app, writes the page's data, and the workflow publishes
   `site/` to GitHub Pages. A last step fails when something is down, so GitHub emails the team (tech@) every run
   until it is fixed. Slow sends no email; the page says so honestly and never claims the team is on it.
 - `check/targets.mjs`: the apps on the page and what each check asks for. Checks never sign in and never read a record.
@@ -65,6 +66,22 @@ maintenance and does not alert. Plain words, no blame, never a person's name or 
    `PRIVATE_CHECKS_EXPECTED` variable (how many entries it has).
 5. The account that last changed the schedule in `check.yml` gets the failure emails: keep it moonstep-tech, with
    Actions email notifications on.
+
+## The 5-minute timer (`timer/`)
+GitHub's schedule fires about once an hour, so a timer in the website's Google Cloud project starts Check every
+5 minutes. It holds one key that can do nothing but start Actions runs in this repository.
+1. The key: a fine-grained GitHub token made by moonstep-tech: resource owner moonsteplabs, only this repository,
+   Actions read and write, nothing else, 1 year. A person makes it and pastes it into the Secret Manager secret
+   `status-dispatch-token`; it never goes in a file, a chat or a log. Make a new one before it runs out (a reminder is
+   set 2 weeks ahead), paste it as a new version, then delete the old token on GitHub.
+2. A service account, status-timer, with Secret Accessor on that one secret and Cloud Run Invoker on that one
+   function. No project roles.
+3. The function status-timer: Node 22, entry point `poke`, the code in `timer/`, authentication required, at most one
+   instance, the secret given to it as `STATUS_DISPATCH_TOKEN`, run as status-timer.
+4. A Cloud Scheduler job, status-timer, every 5 minutes, calling the function with an OIDC token as status-timer.
+If the key runs out or is taken back, GitHub answers 401, the job shows failed and the page falls back to GitHub's
+own schedule (it then says the checks are running late; nothing is lost). Two runs never overlap: the workflow's
+concurrency group keeps one running and at most one waiting.
 
 ## Restoring the history from a backup
 Actions, Check: open the last good run and copy its number from the address (`.../actions/runs/<number>`). Then Run
