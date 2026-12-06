@@ -1,3 +1,3 @@
 { "name": "status-timer", "private": true, "type": "module", "main": "index.js",
   "engines": { "node": "22" },
-  "dependencies": { "@google-cloud/functions-framework": "^3.4.0" } }
+  "dependencies": { "@google-cloud/functions-framework": "^5.0.5" } }

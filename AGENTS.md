@@ -2,13 +2,17 @@
 
 status.moonsteplabs.com: whether the Moonstep Labs website and apps are working right now, and how they did over the
 last 90 days. Plain HTML, CSS and JavaScript, no packages. Built Dec 5, 2026 (Tech's call: our own page, not a status
-service; it lives on GitHub, apart from the apps' own cloud, so it still works when they do not).
+service; it lives on GitHub, apart from the apps' own cloud, so it still works when they do not). Its 5-minute timer
+is the one part in the website's Google Cloud project (Tech's call, Dec 6, 2026): if that project stops (an outage, a
+billing lock), the page keeps working on GitHub's own schedule, about once an hour, and says its checks are running
+late in between.
 
 ## How it works
 - `.github/workflows/check.yml` runs about every 5 minutes: a timer in the website's Google Cloud project starts it
-  every 5 minutes (`timer/`, below), and GitHub's own schedule stays on as the backup (in practice GitHub fires it only
-  about once an hour, so on its own the page would say it is running late most of the time): `check/run.mjs` checks every app, writes the page's data, and the workflow publishes
-  `site/` to GitHub Pages. A last step fails when something is down, so GitHub emails the team (tech@) every run
+  every 5 minutes (`timer/`, below), and GitHub's own schedule stays on as the backup (in practice GitHub fires it
+  only about once an hour, so on its own the page would say it is running late most of the time). `check/run.mjs`
+  checks every app, writes the page's data, and the workflow publishes `site/` to GitHub Pages. A last step fails
+  when something is down, so GitHub emails the team (tech@) every run
   until it is fixed. Slow sends no email; the page says so honestly and never claims the team is on it.
 - `check/targets.mjs`: the apps on the page and what each check asks for. Checks never sign in and never read a record.
   The apps' database check reads a document nobody may read: the database's own "Missing or insufficient
@@ -69,16 +73,24 @@ maintenance and does not alert. Plain words, no blame, never a person's name or 
 
 ## The 5-minute timer (`timer/`)
 GitHub's schedule fires about once an hour, so a timer in the website's Google Cloud project starts Check every
-5 minutes. It holds one key that can do nothing but start Actions runs in this repository.
+5 minutes. It holds one key that can do nothing but start Actions runs in this repository. While an app is down,
+every run emails the team, so that is about 12 emails an hour until it is fixed.
 1. The key: a fine-grained GitHub token made by moonstep-tech: resource owner moonsteplabs, only this repository,
-   Actions read and write, nothing else, 1 year. A person makes it and pastes it into the Secret Manager secret
-   `status-dispatch-token`; it never goes in a file, a chat or a log. Make a new one before it runs out (a reminder is
-   set 2 weeks ahead), paste it as a new version, then delete the old token on GitHub.
+   Actions read and write, nothing else, 1 year. An organization owner may have to approve it (moonsteplabs Settings,
+   Personal access tokens, Pending requests). A person makes it and pastes it into the Secret Manager secret
+   `status-dispatch-token`; it never goes in a file, a chat or a log.
 2. A service account, status-timer, with Secret Accessor on that one secret and Cloud Run Invoker on that one
    function. No project roles.
-3. The function status-timer: Node 22, entry point `poke`, the code in `timer/`, authentication required, at most one
-   instance, the secret given to it as `STATUS_DISPATCH_TOKEN`, run as status-timer.
-4. A Cloud Scheduler job, status-timer, every 5 minutes, calling the function with an OIDC token as status-timer.
+3. The function status-timer, region us-central1: Node 22, entry point `poke`, the code in `timer/`, authentication
+   required, at most one instance, timeout 60 seconds, run as status-timer, the secret given to it as the environment
+   variable `STATUS_DISPATCH_TOKEN` at version latest.
+4. A Cloud Scheduler job, status-timer, region us-central1: schedule `*/5 * * * *`, target the function's URL with
+   POST, auth by OIDC token as status-timer with the function's URL as the audience, retries 0, attempt deadline
+   60 seconds.
+Renewing the key (a reminder is set 2 weeks before it runs out): make the new token, add it to the secret as a new
+version, then deploy a new revision of the function (a running copy reads the key only when it starts, so it keeps
+the old one until then). Wait for one good Check run started by the timer, then delete the old token on GitHub and
+disable the old secret version.
 If the key runs out or is taken back, GitHub answers 401, the job shows failed and the page falls back to GitHub's
 own schedule (it then says the checks are running late; nothing is lost). Two runs never overlap: the workflow's
 concurrency group keeps one running and at most one waiting.
