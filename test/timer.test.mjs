@@ -11,6 +11,8 @@ test('the timer has one import, one address and a timeout, and loads nothing els
   const imports = src.split('\n').filter((l) => /^\s*import\b/.test(l));
   assert.deepEqual(imports, ["import functions from '@google-cloud/functions-framework';"]);
   assert.doesNotMatch(src, /http:|require\(|import\(/);
+  // the test cannot catch raw writes to the process's output while it runs, so the code may not make any
+  assert.doesNotMatch(src, /process\.(stdout|stderr)/);
   assert.deepEqual(src.match(/https:\/\/[^'"\s]+/g), [DISPATCH]);
   assert.match(src, /signal: AbortSignal\.timeout\(15000\)/);
 });
@@ -24,17 +26,18 @@ register('data:text/javascript,' + encodeURIComponent(`export async function res
 const KEY = 'github_pat_SENTINEL_' + Math.random().toString(36).slice(2);
 async function poke(answer) {
   const calls = [], said = [];
-  const real = { fetch: globalThis.fetch, error: console.error, log: console.log, warn: console.warn, info: console.info };
+  const kinds = Object.keys(console).filter((k) => typeof console[k] === 'function');
+  const real = { fetch: globalThis.fetch, console: Object.fromEntries(kinds.map((k) => [k, console[k]])) };
   globalThis.fetch = async (url, opts) => { calls.push({ url, opts }); return answer(opts); };
-  for (const k of ['error', 'log', 'warn', 'info']) console[k] = (...a) => said.push(a.map(String).join(' '));
+  for (const k of kinds) console[k] = (...a) => said.push(a.map(String).join(' '));
   process.env.STATUS_DISPATCH_TOKEN = KEY;
-  const res = { code: 0, out: '', status(c) { this.code = c; return this; }, send(b) { this.out += String(b); return this; }, end(b) { if (b) this.out += String(b); return this; }, json(b) { this.out += JSON.stringify(b); return this; }, set() { return this; } };
+  const res = { code: 0, out: '', status(c) { this.code = c; return this; }, send(b) { this.out += String(b); return this; }, end(b) { if (b) this.out += String(b); return this; }, json(b) { this.out += JSON.stringify(b); return this; }, set(...a) { this.out += a.map(String).join(' '); return this; }, setHeader(...a) { this.out += a.map(String).join(' '); return this; }, header(...a) { this.out += a.map(String).join(' '); return this; } };
   try {
     await import(FILE.href);
     assert.equal(globalThis.__timer.name, 'poke');
     await globalThis.__timer.fn({ method: 'POST', headers: {} }, res);
   } finally {
-    Object.assign(console, { error: real.error, log: real.log, warn: real.warn, info: real.info });
+    Object.assign(console, real.console);
     globalThis.fetch = real.fetch;
   }
   return { calls, said, res };

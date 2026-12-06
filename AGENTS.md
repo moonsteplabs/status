@@ -12,8 +12,7 @@ late in between.
   every 5 minutes (`timer/`, below), and GitHub's own schedule stays on as the backup (in practice GitHub fires it
   only about once an hour, so on its own the page would say it is running late most of the time). `check/run.mjs`
   checks every app, writes the page's data, and the workflow publishes `site/` to GitHub Pages. A last step fails
-  when something is down, so GitHub emails the team (tech@) every run
-  until it is fixed. Slow sends no email; the page says so honestly and never claims the team is on it.
+  when something is down, so GitHub emails the team (tech@) every run until it is fixed. Slow sends no email; the page says so honestly and never claims the team is on it.
 - `check/targets.mjs`: the apps on the page and what each check asks for. Checks never sign in and never read a record.
   The apps' database check reads a document nobody may read: the database's own "Missing or insufficient
   permissions" proves it is answering. Any other answer (a switched-off service, a billing lock) is down.
@@ -87,7 +86,7 @@ every run emails the team, so that is about 12 emails an hour until it is fixed.
 4. A Cloud Scheduler job, status-timer, region us-central1: schedule `*/5 * * * *`, target the function's URL with
    POST, auth by OIDC token as status-timer with the function's URL as the audience, retries 0, attempt deadline
    60 seconds.
-Renewing the key (a reminder is set 2 weeks before it runs out): make the new token, add it to the secret as a new
+Renewing the key (a To-do in Moonstep To-dos comes due 2 weeks before it runs out): make the new token, add it to the secret as a new
 version, then deploy a new revision of the function (a running copy reads the key only when it starts, so it keeps
 the old one until then). Wait for one good Check run started by the timer, then delete the old token on GitHub and
 disable the old secret version.
