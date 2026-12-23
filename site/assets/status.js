@@ -185,12 +185,21 @@ async function load() {
 }
 
 // The news feed's address, ready to paste into a news reader app (Tech, Dec 23, 2026): a browser shows a feed as code
-document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+// The button's own words are read once, so a second tap never keeps Copied for good, and what happened is also said
+// in the page's polite live region, since a focused button's new words are often not read out (Dec 23, 2026).
+document.querySelectorAll('[data-copy]').forEach((b) => {
   const label = b.textContent;
-  try { await navigator.clipboard.writeText(b.getAttribute('data-copy')); b.textContent = 'Copied'; }
-  catch { b.textContent = 'Select the address to copy it'; }
-  setTimeout(() => { b.textContent = label; }, 2500);
-}));
+  let back = 0;
+  b.addEventListener('click', async () => {
+    let words = 'Copied';
+    try { await navigator.clipboard.writeText(b.getAttribute('data-copy')); }
+    catch { words = 'Select the address to copy it'; }
+    b.textContent = words;
+    $('say').textContent = words === 'Copied' ? 'The feed address is copied.' : words + '.';
+    clearTimeout(back);
+    back = setTimeout(() => { b.textContent = label; }, 2500);
+  });
+});
 phone.addEventListener('change', () => last && drawApps(last, Date.now()));
 load();
 setInterval(load, 60000);

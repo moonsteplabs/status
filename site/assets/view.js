@@ -14,8 +14,11 @@ export const when = (ms, now) => (dayKey.format(new Date(ms)) === dayKey.format(
 export const mins = (n) => (n === 1 ? '1 minute' : n + ' minutes');
 export function ago(ms, now) {
   const m = Math.max(0, Math.round((now - ms) / 60000));
-  return m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'at ' + when(ms, now);
+  // on another day: on Dec 3 at 4:35 pm, never at Dec 3 at (Dec 23, 2026)
+  return m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : (dayKey.format(new Date(ms)) === dayKey.format(new Date(now)) ? 'at ' : 'on ') + when(ms, now);
 }
+// one issue, or how many (Dec 23, 2026: two open issues once read as one)
+const issues = (open) => (open.length === 1 ? 'one issue' : open.length + ' issues');
 const names = (list) => (list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
 
 // One day of one app: its tone for the bar, and the sentence for when you point at it.
@@ -71,7 +74,7 @@ export function hero(st, now) {
     return { tone: 'maint', title: 'Planned maintenance on ' + names([...new Set(list)]) + '.', sub: 'It was posted ahead of time. Last check ' + ago(st.at, now) + '.' };
   }
   const open = st.incidents && st.incidents.open || [];
-  if (open.length) return { tone: 'slow', title: 'Everything is answering. We are watching one issue.', sub: 'Details are just below. Last check ' + ago(st.at, now) + '.' };
+  if (open.length) return { tone: 'slow', title: 'Everything is answering. We are watching ' + issues(open) + '.', sub: 'Details are just below. Last check ' + ago(st.at, now) + '.' };
   return { tone: 'ok', title: 'Everything is working.', sub: 'We check each app about every ' + (st.interval || 5) + ' minutes. Last check ' + ago(st.at, now) + '.' };
 }
 
@@ -89,7 +92,7 @@ function lateHero(st, now) {
   if (slow.length) return { tone: 'slow', title: names(slow.map((a) => a.name)) + were(slow) + 'slow at our last check.', sub: late };
   if (maint.length) return { tone: 'maint', title: 'Planned maintenance on ' + names(maint.map((a) => a.name)) + ' was running at our last check.', sub: late };
   const open = st.incidents && st.incidents.open || [];
-  if (open.length) return { tone: 'late', title: 'Everything was answering at our last check. We are watching one issue.', sub: late };
+  if (open.length) return { tone: 'late', title: 'Everything was answering at our last check. We are watching ' + issues(open) + '.', sub: late };
   return { tone: 'late', title: 'Everything was working at our last check.', sub: late };
 }
 

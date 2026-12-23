@@ -39,6 +39,9 @@ test('the top line says the worst thing that is true right now', () => {
   const maint = { ...ok, apps: ok.apps.map((a) => (a.key === 'billing' ? { ...a, state: 'maint' } : a)) };
   assert.equal(hero(maint, NOW).title, 'Planned maintenance on Billing.');
   assert.equal(hero({ ...ok, incidents: { ...ok.incidents, open: [{ id: 'x' }] } }, NOW).tone, 'slow');
+  assert.equal(hero({ ...ok, incidents: { ...ok.incidents, open: [{ id: 'x' }] } }, NOW).title, 'Everything is answering. We are watching one issue.');
+  assert.equal(hero({ ...ok, incidents: { ...ok.incidents, open: [{ id: 'x' }, { id: 'y' }] } }, NOW).title, 'Everything is answering. We are watching 2 issues.', 'two open issues never read as one');
+  assert.equal(hero({ ...ok, at: NOW - 47 * 60000, incidents: { ...ok.incidents, open: [{ id: 'x' }, { id: 'y' }] } }, NOW).title, 'Everything was answering at our last check. We are watching 2 issues.');
   for (const s of ['ok', 'slow', 'down', 'maint', 'late', 'none']) {
     const h = hero(sample(s, NOW), NOW);
     assert.doesNotMatch(h.title + ' ' + h.sub, /\bon it\b|probably|(?<!about )every 5 minutes/, 'only what is true: ' + s);
@@ -69,6 +72,8 @@ test('times are Eastern, in the way people say them', () => {
   assert.equal(time(Date.parse('2026-12-05T21:12:00Z')), '4:12 pm');
   assert.equal(when(Date.parse('2026-12-02T21:12:00Z'), NOW), 'Dec 2 at 4:12 pm');
   assert.equal(ago(NOW - 120000, NOW), '2 minutes ago');
+  assert.equal(ago(NOW - 3 * 3600000, NOW), 'at 1:35 pm', 'earlier today: at the time');
+  assert.equal(ago(Date.parse('2026-12-03T21:35:00Z'), NOW), 'on Dec 3 at 4:35 pm', 'another day: on the day, never at Dec 3 at');
   assert.equal(result({ kind: 'slow', start: '2026-12-02T16:12:00-05:00', end: '2026-12-02T16:26:00-05:00' }), '14 minutes · Fixed');
   assert.equal(result({ kind: 'maintenance', start: '2026-10-06T02:00:00-04:00', end: '2026-10-06T02:20:00-04:00' }), '20 minutes · Done as planned');
   assert.ok(LATE_MS >= 3 * 5 * 60000, 'late means several missed rounds, not one slow run');

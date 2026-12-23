@@ -16,7 +16,7 @@ export const SLOW_MS = 3000; // slower than this twice in a row is slow
 export const TIMEOUT_MS = 10000; // no answer by then is a miss
 export const INTERVAL_MIN = 5; // how often the checks run
 
-// The line under each name, the same shape for every row (Tech, Dec 23, 2026); what each check asks is in `what`.
+// The line under each name, in the same plain shape on every row (Tech, Dec 23, 2026); what each check asks is in `what`.
 export const TARGETS = [
   {
     key: 'web', name: 'Website', where: 'The Moonstep Labs website',
