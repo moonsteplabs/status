@@ -184,6 +184,13 @@ async function load() {
   if (key) { const back = document.querySelector('[data-key="' + CSS.escape(key) + '"]'); if (back) back.focus(); }
 }
 
+// The news feed's address, ready to paste into a news reader app (Tech, Dec 23, 2026): a browser shows a feed as code
+document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const label = b.textContent;
+  try { await navigator.clipboard.writeText(b.getAttribute('data-copy')); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select the address to copy it'; }
+  setTimeout(() => { b.textContent = label; }, 2500);
+}));
 phone.addEventListener('change', () => last && drawApps(last, Date.now()));
 load();
 setInterval(load, 60000);

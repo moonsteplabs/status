@@ -16,8 +16,21 @@ test('the top line says the worst thing that is true right now', () => {
   assert.equal(hero(sample('slow', NOW), NOW).title, 'Stelly is slow right now.');
   assert.equal(hero(sample('slow', NOW), NOW).sub, 'It still works, just slower than it should. Every other app is working.', 'slow sends no email, so the page never says the team is on it');
   const late = sample('late', NOW);
-  assert.deepEqual([hero(late, NOW).tone, hero(late, NOW).title], ['late', 'Our checks are running late.'], 'never pretend when the checks stop');
+  // late (Tech, Dec 23, 2026): what the last check found, in the past, and when it ran
+  assert.deepEqual([hero(late, NOW).tone, hero(late, NOW).title], ['late', 'Everything was working at our last check.'], 'never as if it were now');
+  assert.equal(hero(late, NOW).sub, 'Our last check ran 47 minutes ago. Checks are running late, and this page catches up on its own when they run again.');
   assert.doesNotMatch(hero(late, NOW).sub, /fine/, 'with no checks the page cannot know the apps are fine');
+  const lateDown = { ...down, at: NOW - 47 * 60000 };
+  assert.deepEqual([hero(lateDown, NOW).tone, hero(lateDown, NOW).title], ['down', 'Stelly was down at our last check.'], 'a late round never hides an outage');
+  assert.match(hero(lateDown, NOW).sub, /^That check alerted the team\. Our last check ran 47 minutes ago\./);
+  const lateAll = { ...down, at: NOW - 47 * 60000, apps: down.apps.map((a) => ({ ...a, state: 'down' })) };
+  assert.equal(hero(lateAll, NOW).title, 'Moonstep was down at our last check.');
+  const lateTwo = { ...down, at: NOW - 47 * 60000, apps: down.apps.map((a) => (['stelly', 'social'].includes(a.key) ? { ...a, state: 'slow' } : { ...a, state: 'ok' })) };
+  assert.equal(hero(lateTwo, NOW).title, 'Stelly and Tendessa were slow at our last check.');
+  const lateMaint = { ...down, at: NOW - 47 * 60000, apps: down.apps.map((a) => ({ ...a, state: a.key === 'billing' ? 'maint' : 'ok' })) };
+  assert.deepEqual([hero(lateMaint, NOW).tone, hero(lateMaint, NOW).title], ['maint', 'Planned maintenance on Billing was running at our last check.']);
+  const lateDay = { ...down, at: NOW - 6 * 3600000, apps: down.apps.map((a) => ({ ...a, state: 'ok' })) };
+  assert.match(hero(lateDay, NOW).sub, /^Our last check ran at 10:35 am\./, 'hours late: the time it ran');
   const all = { ...ok, apps: ok.apps.map((a) => ({ ...a, state: 'down', since: NOW - 60000 })) };
   assert.equal(hero(all, NOW).title, 'Moonstep is down.');
   assert.doesNotMatch(hero(all, NOW).sub, /Every other app/);

@@ -16,14 +16,15 @@ export const SLOW_MS = 3000; // slower than this twice in a row is slow
 export const TIMEOUT_MS = 10000; // no answer by then is a miss
 export const INTERVAL_MIN = 5; // how often the checks run
 
+// The line under each name, the same shape for every row (Tech, Dec 23, 2026); what each check asks is in `what`.
 export const TARGETS = [
   {
-    key: 'web', name: 'Website', where: 'moonsteplabs.com: every page, Pricing and the film',
+    key: 'web', name: 'Website', where: 'The Moonstep Labs website',
     what: 'The website’s home page loads in under 3 seconds.',
     checks: [{ url: 'https://moonsteplabs.com/', expect: [200], contains: 'Moonstep Labs' }],
   },
   {
-    key: 'signin', name: 'Sign-in', where: 'app.moonsteplabs.com: Continue with Google',
+    key: 'signin', name: 'Sign-in', where: 'One sign-in for every app',
     what: 'The sign-in page loads, and so do the parts Google sign-in needs.',
     checks: [
       { url: APP + '/', expect: [200], contains: 'Moonstep' },
@@ -32,17 +33,17 @@ export const TARGETS = [
     ],
   },
   {
-    key: 'stelly', name: 'Stelly', where: 'For speech therapists',
+    key: 'stelly', name: 'Stelly', where: 'The app for speech therapists',
     what: 'Its page at app.moonsteplabs.com/stelly loads and the apps’ database answers. Never a real record.',
     checks: [{ url: APP + '/stelly', expect: [200], contains: 'Moonstep' }, DB],
   },
   {
-    key: 'social', name: 'Tendessa', where: 'For school social workers',
+    key: 'social', name: 'Tendessa', where: 'The app for school social workers',
     what: 'Its page at app.moonsteplabs.com/tendessa loads and the apps’ database answers. Never a real record.',
     checks: [{ url: APP + '/tendessa', expect: [200], contains: 'Moonstep' }, DB],
   },
   {
-    key: 'stargrid', name: 'Stargrid', where: 'For therapy companies',
+    key: 'stargrid', name: 'Stargrid', where: 'The app for therapy companies',
     what: 'Its page at app.moonsteplabs.com/stargrid loads and the apps’ database answers. Never a real record.',
     checks: [{ url: APP + '/stargrid', expect: [200], contains: 'Moonstep' }, DB],
   },
