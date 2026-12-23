@@ -42,7 +42,7 @@ test('a public repository: no names of people, no old practice, no tool vendor',
 test('the page runs no inline script or style, and its policy says so', () => {
   assert.doesNotMatch(page, /<script(?![^>]*\bsrc=)[^>]*>/, 'every script is a file');
   assert.doesNotMatch(page, /<style|\sstyle=|\son[a-z]+=/i, 'no inline styles or handlers');
-  assert.ok(page.includes(`http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"`), 'the whole policy, exactly');
+  assert.ok(page.includes(`http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action https://app.moonsteplabs.com"`), 'the whole policy, exactly: the one form may post only to the apps address');
   for (const f of ['site/assets/status.js', 'site/assets/view.js']) {
     const s = readFileSync(join(root, f), 'utf8');
     assert.doesNotMatch(s, /innerHTML|outerHTML|insertAdjacentHTML|eval\(|new Function|document\.write/, f);
@@ -120,4 +120,15 @@ test('the glue the unit tests cannot reach: fresh reads, the quiet clock, small 
   assert.match(run, /parsePrivate\(process\.env\.PRIVATE_CHECKS, process\.env\.PRIVATE_CHECKS_EXPECTED\)/);
   assert.doesNotMatch(run, /(console\.\w+|process\.std(out|err)\.write)\([^)]*(PRIVATE|priv\b|priv\.|pres\b)/, 'nothing private is printed but the log lines');
   assert.match(yml('check.yml'), /PRIVATE_CHECKS_EXPECTED: \$\{\{ vars\.PRIVATE_CHECKS_EXPECTED \}\}/, 'the expected count reaches the checker');
+});
+
+test('the sign-up form posts only the address and the list to the apps address, with a field only robots fill in', () => {
+  assert.match(page, /<form class="sub" method="post" action="https:\/\/app\.moonsteplabs\.com\/email\/subscribe">/);
+  assert.equal((page.match(/<form\b/g) || []).length, 1, 'one form');
+  assert.match(page, /<label for="subE">Your email<\/label>/);
+  assert.match(page, /<input id="subE" name="email" type="email" autocomplete="email" required maxlength="254"/);
+  assert.match(page, /<input type="hidden" name="list" value="status-alerts">/);
+  assert.match(page, /<div hidden><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"><\/label><\/div>/);
+  assert.match(page, /We email a link to confirm first\. Every email has a link to stop\./);
+  assert.doesNotMatch(page, /Email updates are planned/);
 });

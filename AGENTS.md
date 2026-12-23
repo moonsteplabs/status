@@ -8,6 +8,13 @@ billing lock), the page keeps working on GitHub's own schedule, about once an ho
 late in between.
 
 ## How it works
+- Email updates (Dec 23, 2026, Tech's yes): the Get updates card's form posts the address and `list=status-alerts`
+  to https://app.moonsteplabs.com/email/subscribe, the website repo's server step (functions/updates.js), which emails
+  a link to confirm first; nothing comes until it is tapped. That step also sends the alerts, from this page's own
+  `data/status.json` every 5 minutes, so keep that file's shape (`at` in ms, `apps` with key, name, state and since,
+  `incidents.planned` with id, title, apps, start and end): the website repo keeps a copy in test/fixtures/status.json
+  and its tests read it. The page's policy lets the one form post only there (`form-action`). The page keeps no
+  address and runs no script for the form.
 - `.github/workflows/check.yml` runs about every 5 minutes: a timer in the website's Google Cloud project starts it
   every 5 minutes (`timer/`, below), and GitHub's own schedule stays on as the backup (in practice GitHub fires it
   only about once an hour, so on its own the page would say it is running late most of the time). `check/run.mjs`
