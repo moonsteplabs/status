@@ -107,6 +107,9 @@ h2{font-size:22px;font-weight:650;line-height:1.2}
 .updates{background:rgba(94,92,230,.1);border-color:rgba(157,123,255,.38)}
 .updates p{font-size:15px;color:var(--t2)}
 .updates a{color:#64D2FF}
+.updates code.feed{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:rgba(255,255,255,.08);padding:3px 7px;border-radius:6px;overflow-wrap:anywhere;user-select:all}
+.updates .copy{margin:6px 0 0;font:inherit;font-size:13px;font-weight:650;color:#fff;background:rgba(100,210,255,.16);border:1px solid rgba(100,210,255,.45);border-radius:999px;padding:6px 12px;min-height:32px;cursor:pointer}
+.updates .copy:hover{background:rgba(100,210,255,.26)}
 .foot{border-top:1px solid rgba(255,255,255,.08)}
 .foot .in{padding-top:24px;padding-bottom:40px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;font-size:14px;color:var(--t2)}
 .foot a{color:#fff}

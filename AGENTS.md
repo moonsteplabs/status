@@ -85,7 +85,11 @@ every run emails the team, so that is about 12 emails an hour until it is fixed.
    variable `STATUS_DISPATCH_TOKEN` at version latest.
 4. A Cloud Scheduler job, status-timer, region us-central1: schedule `*/5 * * * *`, target the function's URL with
    POST, auth by OIDC token as status-timer with the function's URL as the audience, retries 0, attempt deadline
-   60 seconds.
+   60 seconds. Use the function's own run.app address (`gcloud functions describe status-timer --region=us-central1
+   --format='value(serviceConfig.uri)'`) for both the target and the audience: the cloudfunctions.net address turned
+   the token away as not signed in (Dec 23, 2026).
+Set up Dec 23, 2026: the key (Status page timer, made by moonstep-tech, runs out Dec 22, 2027) is version 1 of the
+secret; the first timer runs started Check at 2:55 am Eastern.
 Renewing the key (a To-do in Moonstep To-dos comes due 2 weeks before it runs out): make the new token, add it to the secret as a new
 version, then deploy a new revision of the function (a running copy reads the key only when it starts, so it keeps
 the old one until then). Wait for one good Check run started by the timer, then delete the old token on GitHub and

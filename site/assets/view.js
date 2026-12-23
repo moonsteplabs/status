@@ -14,8 +14,11 @@ export const when = (ms, now) => (dayKey.format(new Date(ms)) === dayKey.format(
 export const mins = (n) => (n === 1 ? '1 minute' : n + ' minutes');
 export function ago(ms, now) {
   const m = Math.max(0, Math.round((now - ms) / 60000));
-  return m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : 'at ' + when(ms, now);
+  // on another day: on Dec 3 at 4:35 pm, never at Dec 3 at (Dec 23, 2026)
+  return m < 1 ? 'just now' : m === 1 ? '1 minute ago' : m < 60 ? m + ' minutes ago' : (dayKey.format(new Date(ms)) === dayKey.format(new Date(now)) ? 'at ' : 'on ') + when(ms, now);
 }
+// one issue, or how many (Dec 23, 2026: two open issues once read as one)
+const issues = (open) => (open.length === 1 ? 'one issue' : open.length + ' issues');
 const names = (list) => (list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
 
 // One day of one app: its tone for the bar, and the sentence for when you point at it.
@@ -51,9 +54,7 @@ export function hero(st, now) {
   if (!st || !Array.isArray(st.apps) || !st.apps.some((a) => a.state !== 'none')) {
     return { tone: 'none', title: 'Checks start soon.', sub: 'This page fills in after the first round of checks.' };
   }
-  if (now - st.at > LATE_MS) {
-    return { tone: 'late', title: 'Our checks are running late.', sub: 'The last one was ' + ago(st.at, now) + '. Late checks do not mean an app is down. This page catches up on its own when they run again.' };
-  }
+  if (now - st.at > LATE_MS) return lateHero(st, now);
   const by = (s) => st.apps.filter((a) => a.state === s);
   const down = by('down'), slow = by('slow'), maint = by('maint');
   const others = (bad) => (bad.length < st.apps.length ? ' Every other app is working.' : '');
@@ -73,8 +74,26 @@ export function hero(st, now) {
     return { tone: 'maint', title: 'Planned maintenance on ' + names([...new Set(list)]) + '.', sub: 'It was posted ahead of time. Last check ' + ago(st.at, now) + '.' };
   }
   const open = st.incidents && st.incidents.open || [];
-  if (open.length) return { tone: 'slow', title: 'Everything is answering. We are watching one issue.', sub: 'Details are just below. Last check ' + ago(st.at, now) + '.' };
+  if (open.length) return { tone: 'slow', title: 'Everything is answering. We are watching ' + issues(open) + '.', sub: 'Details are just below. Last check ' + ago(st.at, now) + '.' };
   return { tone: 'ok', title: 'Everything is working.', sub: 'We check each app about every ' + (st.interval || 5) + ' minutes. Last check ' + ago(st.at, now) + '.' };
+}
+
+// When the checks are late (Tech, Dec 23, 2026): what the last check found and when it ran, said in the past, never as
+// if it were now, so a late round neither hides an outage nor claims the apps are fine right now.
+function lateHero(st, now) {
+  const by = (s) => st.apps.filter((a) => a.state === s);
+  const down = by('down'), slow = by('slow'), maint = by('maint');
+  const late = 'Our last check ran ' + ago(st.at, now) + '. Checks are running late, and this page catches up on its own when they run again.';
+  const were = (list) => (list.length === 1 ? ' was ' : ' were ');
+  if (down.length) {
+    const who = down.length === st.apps.length ? 'Moonstep' : names(down.map((a) => a.name));
+    return { tone: 'down', title: who + (down.length === st.apps.length ? ' was ' : were(down)) + 'down at our last check.', sub: 'That check alerted the team. ' + late };
+  }
+  if (slow.length) return { tone: 'slow', title: names(slow.map((a) => a.name)) + were(slow) + 'slow at our last check.', sub: late };
+  if (maint.length) return { tone: 'maint', title: 'Planned maintenance on ' + names(maint.map((a) => a.name)) + ' was running at our last check.', sub: late };
+  const open = st.incidents && st.incidents.open || [];
+  if (open.length) return { tone: 'late', title: 'Everything was answering at our last check. We are watching ' + issues(open) + '.', sub: late };
+  return { tone: 'late', title: 'Everything was working at our last check.', sub: late };
 }
 
 // How an incident's update reads: the stage in a few words.
