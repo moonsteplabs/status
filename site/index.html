@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action https://app.moonsteplabs.com">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <title>Moonstep Labs status</title>
@@ -71,8 +71,14 @@
 
 <section class="card updates" id="updates" aria-labelledby="up-h">
 <h2 id="up-h">Get updates</h2>
-<p>Email updates are planned: one when something breaks, one when it is fixed, and one before planned maintenance. Nothing else, ever.</p>
-<p class="soon">Until then, every update is also in our news feed, made for news reader apps rather than a browser. Add this address to yours: <code class="feed">status.moonsteplabs.com/<wbr>feed.xml</code> <button type="button" class="copy" data-copy="https://status.moonsteplabs.com/feed.xml">Copy the feed address</button></p>
+<p id="up-what">Email updates: one when something breaks, one when it is fixed, and one before planned maintenance. Nothing else, ever.</p>
+<form class="sub" method="post" action="https://app.moonsteplabs.com/email/subscribe">
+<label for="subE">Your email</label>
+<div class="subf"><input id="subE" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="up-what up-fine"><input type="hidden" name="list" value="status-alerts"><button type="submit">Get email updates</button></div>
+<div hidden><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+<p class="fine" id="up-fine">We email a link to confirm first. Every email has a link to stop.</p>
+</form>
+<p class="soon">Every update is also in our news feed, made for news reader apps rather than a browser. Add this address to yours: <code class="feed">status.moonsteplabs.com/<wbr>feed.xml</code> <button type="button" class="copy" data-copy="https://status.moonsteplabs.com/feed.xml">Copy the feed address</button></p>
 </section>
 </main>
 <footer class="foot">

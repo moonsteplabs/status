@@ -110,6 +110,14 @@ h2{font-size:22px;font-weight:650;line-height:1.2}
 .updates code.feed{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:rgba(255,255,255,.08);padding:3px 7px;border-radius:6px;overflow-wrap:anywhere;user-select:all}
 .updates .copy{margin:6px 0 0;font:inherit;font-size:13px;font-weight:650;color:#fff;background:rgba(100,210,255,.16);border:1px solid rgba(100,210,255,.45);border-radius:999px;padding:6px 12px;min-height:32px;cursor:pointer}
 .updates .copy:hover{background:rgba(100,210,255,.26)}
+.updates .sub{margin:14px 0 18px}
+.updates .sub label{display:block;font-size:13px;font-weight:650;color:#fff;margin:0 0 6px}
+.updates .subf{display:flex;flex-wrap:wrap;gap:8px}
+.updates .subf input{flex:1 1 220px;min-width:0;width:0;height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:15px}
+.updates .subf button{flex:0 0 auto;height:44px;padding:0 18px;border-radius:999px;border:0;background:linear-gradient(120deg,#0a69e1,#5448d6 55%,#963ed2);color:#fff;font:inherit;font-size:14.5px;font-weight:650;cursor:pointer}
+.updates .subf button:hover{filter:brightness(1.1)}
+.updates .subf input:focus-visible{outline:2px solid #64D2FF;outline-offset:2px}
+.updates .sub .fine{margin:8px 0 0;font-size:13px;color:var(--t2)}
 .foot{border-top:1px solid rgba(255,255,255,.08)}
 .foot .in{padding-top:24px;padding-bottom:40px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;font-size:14px;color:var(--t2)}
 .foot a{color:#fff}
